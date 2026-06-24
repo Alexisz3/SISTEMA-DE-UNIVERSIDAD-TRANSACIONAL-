@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EstadoMatricula {
+  ACTIVA
+  INACTIVA
+}
+
+model Carrera {
+  id         String           @id @default(cuid())
+  nombre     String           @unique
+  materias   CarreraMateria[]
+  matriculas Matricula[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+}
+
+model Materia {
+  id           String                  @id @default(cuid())
+  nombre       String                  @unique
+  carreras     CarreraMateria[]
+  asignaciones AsignacionLaboratorio[]
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+}
+
+model CarreraMateria {
+  id        String   @id @default(cuid())
+  carreraId String
+  materiaId String
+  carrera   Carrera  @relation(fields: [carreraId], references: [id], onDelete: Cascade)
+  materia   Materia  @relation(fields: [materiaId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+
+  @@unique([carreraId, materiaId])
+  @@index([materiaId])
+}
+
+model Estudiante {
+  id         String      @id @default(cuid())
+  nombre     String
+  matriculas Matricula[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Ciclo {
+  id         String      @id @default(cuid())
+  nombre     String      @unique
+  activo     Boolean     @default(false)
+  matriculas Matricula[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Matricula {
+  id           String                  @id @default(cuid())
+  estudianteId String
+  carreraId    String
+  cicloId      String
+  estado       EstadoMatricula         @default(ACTIVA)
+  estudiante   Estudiante              @relation(fields: [estudianteId], references: [id], onDelete: Restrict)
+  carrera      Carrera                 @relation(fields: [carreraId], references: [id], onDelete: Restrict)
+  ciclo        Ciclo                   @relation(fields: [cicloId], references: [id], onDelete: Restrict)
+  asignaciones AsignacionLaboratorio[]
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  @@index([carreraId])
+  @@index([cicloId, estado])
+}
+
+// La migración añade un índice único parcial para (estudianteId, cicloId)
+// únicamente cuando estado = ACTIVA. Prisma no representa índices parciales.
+
+model Laboratorio {
+  id           String                  @id @default(cuid())
+  nombre       String                  @unique
+  capacidad    Int
+  asignaciones AsignacionLaboratorio[]
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+}
+
+model AsignacionLaboratorio {
+  id            String      @id @default(cuid())
+  matriculaId   String
+  materiaId     String
+  laboratorioId String
+  matricula     Matricula   @relation(fields: [matriculaId], references: [id], onDelete: Cascade)
+  materia       Materia     @relation(fields: [materiaId], references: [id], onDelete: Restrict)
+  laboratorio   Laboratorio @relation(fields: [laboratorioId], references: [id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
+
+  // La matrícula identifica de forma inequívoca al estudiante y al ciclo.
+  @@unique([matriculaId, materiaId])
+  @@index([laboratorioId])
+  @@index([materiaId])
+}

@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Dashboard local para probar los casos de uso académicos"
+    />
+    <title>Validaciones Académicas</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero__content">
+        <div>
+          <p class="eyebrow">NESTJS · PRISMA · POSTGRESQL</p>
+          <h1>Validaciones<br /><span>Académicas</span></h1>
+          <p class="hero__copy">
+            Un panel sencillo para recorrer los tres casos de uso y ver cada
+            respuesta de la API en tiempo real.
+          </p>
+        </div>
+        <div class="api-status" aria-label="Estado de conexión">
+          <span class="api-status__dot"></span>
+          <div>
+            <strong>API local</strong>
+            <small id="api-url">http://127.0.0.1:3000/api</small>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <div class="dashboard__intro">
+        <div>
+          <p class="section-kicker">PANEL DE PRUEBAS</p>
+          <h2>Tres operaciones, una sola vista</h2>
+        </div>
+        <p>
+          Para el recorrido exitoso usa las tarjetas en orden. Los botones
+          <strong>Caso válido</strong> envían los datos de la semilla; los
+          botones de error usan identificadores inexistentes.
+        </p>
+      </div>
+
+      <section class="database-state" aria-labelledby="database-state-title">
+        <div class="database-state__header">
+          <div>
+            <p class="section-kicker">LECTURA EN TIEMPO REAL</p>
+            <h2 id="database-state-title">Estado actual de la base de datos</h2>
+            <p id="database-state-status" class="database-state__status" aria-live="polite">
+              Cargando información…
+            </p>
+          </div>
+          <button id="refresh-database-state" class="button button--refresh" type="button">
+            Actualizar estado
+          </button>
+        </div>
+
+        <div id="database-summary" class="summary-grid" aria-label="Resumen general">
+          <div class="summary-item is-loading">Cargando…</div>
+        </div>
+
+        <div class="state-grid">
+          <article class="state-panel">
+            <div class="state-panel__heading">
+              <span class="state-panel__icon">C</span>
+              <div>
+                <h3>Carrera → materias</h3>
+                <p>Relaciones académicas existentes.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Carrera</th><th>Materias asignadas</th></tr></thead>
+                <tbody id="state-careers"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="state-panel">
+            <div class="state-panel__heading">
+              <span class="state-panel__icon">E</span>
+              <div>
+                <h3>Estudiante → matrículas</h3>
+                <p>Estado, carrera y ciclo por estudiante.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Estudiante</th><th>Matrículas</th></tr></thead>
+                <tbody id="state-enrollments"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="state-panel state-panel--wide">
+            <div class="state-panel__heading">
+              <span class="state-panel__icon">L</span>
+              <div>
+                <h3>Capacidad de laboratorios por ciclo</h3>
+                <p>Capacidad total, cupos ocupados y disponibles.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ciclo</th><th>Laboratorio</th><th>Total</th>
+                    <th>Ocupados</th><th>Disponibles</th>
+                  </tr>
+                </thead>
+                <tbody id="state-capacities"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="state-panel state-panel--wide">
+            <div class="state-panel__heading">
+              <span class="state-panel__icon">A</span>
+              <div>
+                <h3>Asignaciones de laboratorio</h3>
+                <p>Estudiante, materia y ciclo registrados por laboratorio.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Laboratorio</th><th>Estudiante</th><th>Materia</th><th>Ciclo</th></tr>
+                </thead>
+                <tbody id="state-assignments"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="cards" aria-label="Casos de uso">
+        <article class="card card--violet" data-card="materias">
+          <div class="card__number">01</div>
+          <div class="card__heading">
+            <div class="icon" aria-hidden="true">M</div>
+            <div>
+              <p class="endpoint">POST · /carreras/materias/asignaciones</p>
+              <h3>Asignar materias</h3>
+              <p>Relaciona una lista de materias con una carrera.</p>
+            </div>
+          </div>
+
+          <form id="form-materias" novalidate>
+            <label>
+              Carrera ID
+              <input
+                name="carreraId"
+                value="carrera-desarrollo-software"
+                autocomplete="off"
+                required
+              />
+            </label>
+            <label>
+              Materias ID <small>una por línea o separadas por coma</small>
+              <textarea name="materiaIds" rows="4" required>materia-programacion-1
+materia-programacion-2
+materia-base-datos</textarea>
+            </label>
+            <div class="actions">
+              <button class="button button--primary" type="submit">
+                Enviar formulario
+              </button>
+              <button class="button button--success" type="button" data-test="valid">
+                Ejemplo válido A
+              </button>
+              <button class="button button--alternate" type="button" data-test="alternate">
+                Ejemplo válido B
+              </button>
+              <button class="button button--danger" type="button" data-test="invalid">
+                Caso inválido
+              </button>
+              <button class="button button--pending" type="button" data-test="pending">
+                Usar siguiente pendiente
+              </button>
+            </div>
+          </form>
+
+          <div class="result" aria-live="polite">
+            <div class="result__status">Esperando una solicitud</div>
+            <pre>{ }</pre>
+          </div>
+        </article>
+
+        <article class="card card--cyan" data-card="matricula">
+          <div class="card__number">02</div>
+          <div class="card__heading">
+            <div class="icon" aria-hidden="true">R</div>
+            <div>
+              <p class="endpoint">POST · /matriculas</p>
+              <h3>Registrar matrícula</h3>
+              <p>Crea una matrícula activa para el ciclo seleccionado.</p>
+            </div>
+          </div>
+
+          <form id="form-matricula" novalidate>
+            <label>
+              Estudiante ID
+              <input name="estudianteId" value="estudiante-demo" required />
+            </label>
+            <label>
+              Carrera ID
+              <input name="carreraId" value="carrera-desarrollo-software" required />
+            </label>
+            <label>
+              Ciclo ID
+              <input name="cicloId" value="ciclo-2026-2027" required />
+            </label>
+            <div class="actions">
+              <button class="button button--primary" type="submit">
+                Enviar formulario
+              </button>
+              <button class="button button--success" type="button" data-test="valid">
+                Ejemplo válido A
+              </button>
+              <button class="button button--alternate" type="button" data-test="alternate">
+                Ejemplo válido B
+              </button>
+              <button class="button button--danger" type="button" data-test="invalid">
+                Caso inválido
+              </button>
+              <button class="button button--pending" type="button" data-test="pending">
+                Usar siguiente pendiente
+              </button>
+            </div>
+          </form>
+
+          <div class="result" aria-live="polite">
+            <div class="result__status">Esperando una solicitud</div>
+            <pre>{ }</pre>
+          </div>
+        </article>
+
+        <article class="card card--amber" data-card="laboratorio">
+          <div class="card__number">03</div>
+          <div class="card__heading">
+            <div class="icon" aria-hidden="true">L</div>
+            <div>
+              <p class="endpoint">POST · /laboratorios/asignaciones</p>
+              <h3>Asignar laboratorio</h3>
+              <p>Reserva capacidad para una materia y matrícula activas.</p>
+            </div>
+          </div>
+
+          <form id="form-laboratorio" novalidate>
+            <label>
+              Ciclo ID
+              <input name="cicloId" value="ciclo-2026-2027" required />
+            </label>
+            <label>
+              Estudiante ID
+              <input name="estudianteId" value="estudiante-demo" required />
+            </label>
+            <label>
+              Materia ID
+              <input name="materiaId" value="materia-programacion-1" required />
+            </label>
+            <label>
+              Laboratorio ID
+              <input name="laboratorioId" value="laboratorio-1" required />
+            </label>
+            <div class="actions">
+              <button class="button button--primary" type="submit">
+                Enviar formulario
+              </button>
+              <button class="button button--success" type="button" data-test="valid">
+                Ejemplo válido A
+              </button>
+              <button class="button button--alternate" type="button" data-test="alternate">
+                Ejemplo válido B
+              </button>
+              <button class="button button--danger" type="button" data-test="invalid">
+                Caso inválido
+              </button>
+              <button class="button button--pending" type="button" data-test="pending">
+                Usar siguiente pendiente
+              </button>
+            </div>
+          </form>
+
+          <div class="result" aria-live="polite">
+            <div class="result__status">Esperando una solicitud</div>
+            <pre>{ }</pre>
+          </div>
+        </article>
+      </section>
+
+      <section class="queries" aria-labelledby="queries-title">
+        <div class="dashboard__intro queries__intro">
+          <div>
+            <p class="section-kicker">CONSULTAS DERIVADAS</p>
+            <h2 id="queries-title">Explora el estado del sistema</h2>
+          </div>
+          <p>
+            Los campos contienen los IDs de la semilla. Ejecuta primero el flujo
+            POST si quieres ver matrículas y asignaciones en los resultados.
+          </p>
+        </div>
+
+        <div class="query-grid">
+          <article class="query-card" data-query="carrera-materias">
+            <p class="endpoint">GET · /carreras/:carreraId/materias</p>
+            <h3>Materias por carrera</h3>
+            <form id="query-carrera-materias">
+              <label>
+                Carrera ID
+                <input name="carreraId" value="carrera-desarrollo-software" required />
+              </label>
+              <button class="button button--query" type="submit">Consultar materias</button>
+            </form>
+            <div class="result" aria-live="polite">
+              <div class="result__status">Esperando una consulta</div>
+              <pre>{ }</pre>
+            </div>
+          </article>
+
+          <article class="query-card" data-query="estudiante-matriculas">
+            <p class="endpoint">GET · /estudiantes/:estudianteId/matriculas</p>
+            <h3>Matrículas por estudiante</h3>
+            <form id="query-estudiante-matriculas">
+              <label>
+                Estudiante ID
+                <input name="estudianteId" value="estudiante-demo" required />
+              </label>
+              <button class="button button--query" type="submit">Consultar matrículas</button>
+            </form>
+            <div class="result" aria-live="polite">
+              <div class="result__status">Esperando una consulta</div>
+              <pre>{ }</pre>
+            </div>
+          </article>
+
+          <article class="query-card" data-query="laboratorio-capacidad">
+            <p class="endpoint">GET · /ciclos/:cicloId/laboratorios/:id/capacidad</p>
+            <h3>Capacidad por ciclo</h3>
+            <form id="query-laboratorio-capacidad">
+              <label>
+                Ciclo ID
+                <input name="cicloId" value="ciclo-2026-2027" required />
+              </label>
+              <label>
+                Laboratorio ID
+                <input name="laboratorioId" value="laboratorio-1" required />
+              </label>
+              <button class="button button--query" type="submit">Consultar capacidad</button>
+            </form>
+            <div class="result" aria-live="polite">
+              <div class="result__status">Esperando una consulta</div>
+              <pre>{ }</pre>
+            </div>
+          </article>
+
+          <article class="query-card" data-query="laboratorio-asignaciones">
+            <p class="endpoint">GET · /laboratorios/:id/asignaciones</p>
+            <h3>Asignaciones por laboratorio</h3>
+            <form id="query-laboratorio-asignaciones">
+              <label>
+                Laboratorio ID
+                <input name="laboratorioId" value="laboratorio-1" required />
+              </label>
+              <button class="button button--query" type="submit">Consultar asignaciones</button>
+            </form>
+            <div class="result" aria-live="polite">
+              <div class="result__status">Esperando una consulta</div>
+              <pre>{ }</pre>
+            </div>
+          </article>
+
+          <article class="query-card query-card--summary" data-query="dashboard-resumen">
+            <p class="endpoint">GET · /dashboard/resumen</p>
+            <h3>Resumen general</h3>
+            <p class="query-card__copy">
+              Totales de carreras, materias, estudiantes, matrículas activas,
+              laboratorios y asignaciones.
+            </p>
+            <form id="query-dashboard-resumen">
+              <button class="button button--query" type="submit">Consultar resumen</button>
+            </form>
+            <div class="result" aria-live="polite">
+              <div class="result__status">Esperando una consulta</div>
+              <pre>{ }</pre>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>VALIDACIONES · entorno local</span>
+      <span>Las respuestas se muestran sin alterar su contenido.</span>
+    </footer>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

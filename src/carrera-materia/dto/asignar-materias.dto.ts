@@ -1,0 +1,17 @@
+import {
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsString,
+} from 'class-validator';
+
+export class AsignarMateriasDto {
+  @IsString()
+  carreraId!: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayUnique()
+  @IsString({ each: true })
+  materiaIds!: string[];
+}
